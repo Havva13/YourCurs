@@ -588,7 +588,10 @@
       const labels = buildLast14DaysLabels();
       if (Array.isArray(customSeries[code]) && customSeries[code].length >= 2) {
         const values = customSeries[code].slice(-14);
-        const sliceLabels = labels.slice(-values.length);
+        const rawLabels = window.__bnrHistoryLabels && window.__bnrHistoryLabels[code];
+        const sliceLabels = Array.isArray(rawLabels) && rawLabels.length === customSeries[code].length
+          ? rawLabels.slice(-14)
+          : labels.slice(-values.length);
         return { labels: sliceLabels, values, isCustom: true };
       }
       const info = rateState.rates[code] || DEFAULT_RATES.EUR;
@@ -874,9 +877,42 @@
 
     window.addEventListener('resize', renderChart);
 
+    async function fetchLiveBnr() {
+      try {
+        const res = await fetch('/api/bnr', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.rates && Object.keys(data.rates).length) {
+          rateState = { date: data.date || 'BNR live', rates: data.rates };
+          localStorage.setItem(STORAGE_RATES_KEY, JSON.stringify(rateState));
+
+          if (Array.isArray(data.history) && data.history.length) {
+            const histMap = {};
+            const labelsMap = {};
+            data.history.forEach(entry => {
+              Object.entries(entry.rates || {}).forEach(([code, val]) => {
+                if (!histMap[code]) { histMap[code] = []; labelsMap[code] = []; }
+                histMap[code].push(Number(val.toFixed(4)));
+                labelsMap[code].push(entry.date);
+              });
+            });
+            customSeries = histMap;
+            window.__bnrHistoryLabels = labelsMap;
+            localStorage.setItem(STORAGE_SERIES_KEY, JSON.stringify(customSeries));
+          }
+
+          populateCurrencies();
+          calculate();
+        }
+      } catch (e) {
+        // Păstrează valorile din localStorage / fallback dacă API-ul nu răspunde
+      }
+    }
+
     populateCurrencies();
     calculate();
     renderHistory();
+    fetchLiveBnr();
   </script>
 </body>
 </html>
