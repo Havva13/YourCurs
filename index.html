@@ -359,11 +359,11 @@
         <div class="logo">YC</div>
         <div>
           <h1>Your Curs</h1>
-          <p>Convertor valutar bazat pe cursul de referință BNR (informativ)</p>
+          <p>Convertor valutar live (API CORS + BNR XML / import manual)</p>
         </div>
       </div>
       <div class="header-actions">
-        <span id="statusPill" class="pill warn">Se încarcă BNR…</span>
+        <span id="statusPill" class="pill warn">Se încarcă…</span>
         <button id="refreshBtn" type="button">Actualizează</button>
         <button id="openXmlBtn" type="button">Importă XML BNR</button>
       </div>
@@ -402,7 +402,7 @@
       <div class="result-bar">
         <div>
           <div id="resultMain" class="result-main">—</div>
-          <div id="resultSub" class="result-sub">Curs BNR (orientativ / informativ)</div>
+          <div id="resultSub" class="result-sub">Curs live / referință (orientativ)</div>
         </div>
         <button id="copyBtn" type="button">Copiază rezultatul</button>
       </div>
@@ -422,7 +422,7 @@
     <div class="grid-2">
       <section class="card">
         <div class="section-head">
-          <h2>Tabel curs BNR (în RON)</h2>
+          <h2>Tabel cursuri (în RON)</h2>
           <input id="searchInput" type="text" placeholder="Caută monedă (ex. EUR, USD)..." style="max-width: 240px;" />
         </div>
         <div style="overflow-x:auto;">
@@ -450,7 +450,7 @@
     </div>
 
     <footer>
-      Cursurile afișate sunt de referință (BNR / fallback local) și au scop informativ; băncile și casele de schimb aplică marje proprii.
+      Cursurile live provin din API-uri publice cu CORS (sau XML BNR importat manual / cache) și au scop informativ; cursul oficial BNR se publică zilnic.
     </footer>
   </div>
 
@@ -461,7 +461,7 @@
         <button id="closeXmlBtn" type="button">✕</button>
       </div>
       <p style="font-size:13.5px; color:var(--muted); margin-top:0;">
-        Dacă browserul blochează descărcarea directă (CORS), lipește aici conținutul XML de la BNR.
+        Opțional: lipește aici conținutul XML de la BNR pentru a suprascrie cursurile curente.
       </p>
       <textarea id="xmlTextarea" placeholder="<DataSet>...</DataSet>"></textarea>
       <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
@@ -472,7 +472,7 @@
 
   <script>
     const BNR_URL = "https://www.bnr.ro/nbrfxrates.xml";
-    const PROXIES = [
+    const BNR_PROXIES = [
       (u) => u,
       (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
       (u) => `https://corsproxy.io/?${encodeURIComponent(u)}`
@@ -519,7 +519,7 @@
     };
 
     const STORAGE_KEYS = {
-      rates: "your_curs_bnr_rates_v1",
+      rates: "your_curs_bnr_rates_v2",
       favorites: "your_curs_favorites_v1",
       history: "your_curs_history_v1"
     };
@@ -576,11 +576,23 @@
       return { date, source: "BNR XML", rates };
     }
 
-    async function fetchWithTimeout(url, ms = 5000) {
+    async function fetchJsonWithTimeout(url, ms = 6000) {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), ms);
       try {
-        const res = await fetch(url, { signal: ctrl.signal });
+        const res = await fetch(url, { signal: ctrl.signal, cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function fetchTextWithTimeout(url, ms = 5000) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), ms);
+      try {
+        const res = await fetch(url, { signal: ctrl.signal, cache: "no-store" });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return await res.text();
       } finally {
@@ -588,11 +600,73 @@
       }
     }
 
+    function buildRatesFromRonMap(ronPerUnitMap) {
+      const rates = { RON: { value: 1, multiplier: 1 } };
+      Object.keys(CURRENCY_META).forEach((code) => {
+        if (code === "RON") return;
+        const unitRate = ronPerUnitMap[code];
+        if (typeof unitRate === "number" && Number.isFinite(unitRate) && unitRate > 0) {
+          const multiplier = (code === "HUF" || code === "JPY") ? 100 : 1;
+          rates[code] = { value: unitRate * multiplier, multiplier };
+        }
+      });
+      return rates;
+    }
+
+    async function loadLiveRatesFromApis() {
+      // 1) open.er-api.com (base RON -> rates[CODE] = CODE per 1 RON)
+      try {
+        const data = await fetchJsonWithTimeout("https://open.er-api.com/v6/latest/RON");
+        if (data && data.result === "success" && data.rates) {
+          const ronMap = {};
+          Object.keys(CURRENCY_META).forEach((code) => {
+            if (code === "RON") return;
+            const codePerRon = Number(data.rates[code]);
+            if (codePerRon > 0) ronMap[code] = 1 / codePerRon;
+          });
+          const rates = buildRatesFromRonMap(ronMap);
+          if (Object.keys(rates).length > 5) {
+            const dateStr = (data.time_last_update_utc || "").slice(0, 16) || new Date().toISOString().slice(0, 10);
+            return { date: dateStr, source: "Live API (open.er-api)", rates };
+          }
+        }
+      } catch (_) {}
+
+      // 2) frankfurter.app (base RON -> rates[CODE] = CODE per 1 RON)
+      try {
+        const symbols = Object.keys(CURRENCY_META).filter((c) => c !== "RON").join(",");
+        const data = await fetchJsonWithTimeout(`https://api.frankfurter.app/latest?from=RON&to=${symbols}`);
+        if (data && data.rates) {
+          const ronMap = {};
+          Object.entries(data.rates).forEach(([code, codePerRon]) => {
+            const num = Number(codePerRon);
+            if (num > 0) ronMap[code] = 1 / num;
+          });
+          const rates = buildRatesFromRonMap(ronMap);
+          if (Object.keys(rates).length > 3) {
+            return { date: data.date || new Date().toISOString().slice(0, 10), source: "Live API (Frankfurter)", rates };
+          }
+        }
+      } catch (_) {}
+
+      return null;
+    }
+
     async function loadRates() {
-      setStatus("Se actualizează BNR…", "warn");
-      for (const makeUrl of PROXIES) {
+      setStatus("Se actualizează live…", "warn");
+
+      const live = await loadLiveRatesFromApis();
+      if (live) {
+        state.data = live;
+        localStorage.setItem(STORAGE_KEYS.rates, JSON.stringify(live));
+        setStatus(`Live • ${live.date}`, "ok");
+        renderAll();
+        return;
+      }
+
+      for (const makeUrl of BNR_PROXIES) {
         try {
-          const xml = await fetchWithTimeout(makeUrl(BNR_URL));
+          const xml = await fetchTextWithTimeout(makeUrl(BNR_URL));
           const parsed = parseBnrXml(xml);
           state.data = parsed;
           localStorage.setItem(STORAGE_KEYS.rates, JSON.stringify(parsed));
