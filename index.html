@@ -449,7 +449,82 @@
       </section>
     </div>
 
+<section class="card" id="ghiduri" style="margin-top: 18px;">
+      <div class="section-head">
+        <h2>Ghiduri și articole utile</h2>
+        <span style="font-size:12.5px; color:var(--muted);">Informații generale despre cursuri valutare și plăți</span>
+      </div>
+
+      <article id="articol-bnr" style="margin-bottom: 18px;">
+        <h3 style="margin:0 0 6px; font-size:16px;">1. Diferența dintre cursul BNR, cursul interbancar și cursul băncii tale</h3>
+        <p style="margin:0 0 8px; color:var(--muted); line-height:1.55;">
+          Mulți oameni verifică un convertor online, văd o valoare și se miră că la bancă sau la casa de schimb primesc altceva. În practică, există trei repere diferite:
+        </p>
+        <ul style="margin:0; padding-left:18px; color:var(--text); line-height:1.6;">
+          <li><strong>Cursul de referință (BNR):</strong> este calculat și publicat zilnic, în zilele lucrătoare, pe baza cotațiilor pieței valutare la o anumită oră. Nu este un preț la care poți cumpăra sau vinde direct sume la ghișeu, ci un reper statistic și contabil.</li>
+          <li><strong>Cursul live / interbancar (API-uri):</strong> reflectă mișcările continue din piață în timpul orelor de tranzacționare. Este util pentru estimări rapide, dar poate diferi ușor de cursul zilnic publicat de bancă centrală.</li>
+          <li><strong>Cursul comercial (bănci, carduri, case de schimb):</strong> include marja instituției (spread), comisioane și eventuale reguli de conversie în weekend.</li>
+        </ul>
+        <p style="margin:8px 0 0; color:var(--muted); line-height:1.55;">
+          <strong>Sfat practic:</strong> când ai de făcut o plată mare în EUR, USD sau GBP, compară cursul afișat în aplicația băncii cu suma totală debitată (inclusiv eventualele conversii duble, de exemplu RON → USD → EUR).
+        </p>
+      </article>
+
+      <article id="articol-card" style="margin-bottom: 18px; padding-top:14px; border-top:1px solid var(--border);">
+        <h3 style="margin:0 0 6px; font-size:16px;">2. Cum eviți pierderile la plățile cu cardul în altă monedă</h3>
+        <p style="margin:0 0 8px; color:var(--muted); line-height:1.55;">
+          Plățile în străinătate sau pe site-uri externe par simple, dar detaliile mici fac diferența:
+        </p>
+        <ul style="margin:0; padding-left:18px; color:var(--text); line-height:1.6;">
+          <li><strong>Alege moneda locală la POS / ATM (DCC):</strong> dacă terminalul te întreabă dacă vrei să plătești în RON sau în moneda țării respective, de multe ori conversia făcută de comerciant are un adaos mai mare decât cea a emitentului cardului.</li>
+          <li><strong>Atenție la weekend:</strong> unele servicii sau bănci aplică un buffer suplimentar la cursurile de weekend, când piețele sunt închise.</li>
+          <li><strong>Verifică limitele și plafoanele:</strong> pentru transferuri sau schimburi mai mari în aplicație, verifică dacă există limite zilnice sau trepte de curs preferențial.</li>
+          <li><strong>Păstrează un istoric al estimărilor:</strong> notează suma și data conversiei atunci când bugetezi o călătorie sau o factură, ca să poți compara ulterior cu extrasul de cont.</li>
+        </ul>
+      </article>
+
+      <article id="faq" style="margin-bottom: 18px; padding-top:14px; border-top:1px solid var(--border);">
+        <h3 style="margin:0 0 6px; font-size:16px;">3. Întrebări frecvente (FAQ)</h3>
+        <ul style="margin:0; padding-left:18px; color:var(--text); line-height:1.6;">
+          <li><strong>De ce apare uneori o diferență între „Live” și „BNR”?</strong> Pentru că sursele live urmăresc cotațiile continue din piață, în timp ce cursul BNR este un fixing zilnic.</li>
+          <li><strong>De ce văd „Cache local” sau „Curs orientativ”?</strong> Când conexiunea este instabilă sau un endpoint nu răspunde, aplicația poate afișa ultima valoare salvată în browser ori un set de rezervă, pentru a nu rămâne goală.</li>
+          <li><strong>De ce au HUF și JPY multiplicator 100?</strong> În tabelele de referință, unele monede sunt cotate la 100 de unități pentru a păstra zecimale lizibile; convertorul împarte la multiplicator înainte de calcul.</li>
+          <li><strong>Pot folosi rezultatele în acte oficiale?</strong> Nu; valorile afișate pe site au scop informativ.</li>
+        </ul>
+      </article>
+
+      <div id="despre" style="margin-bottom: 14px; padding-top:14px; border-top:1px solid var(--border);">
+        <h3 style="margin:0 0 6px; font-size:16px;">Despre Your Curs</h3>
+        <p style="margin:0; color:var(--muted); line-height:1.55;">
+          Your Curs este un proiect informativ de conversie valutară. Datele live provin din API-uri publice cu suport CORS, cu suport opțional pentru importul XML BNR și cache local în browser; valorile nu înlocuiesc cotațiile oficiale garantate.
+        </p>
+      </div>
+
+      <div id="confidentialitate" style="margin-bottom: 14px; padding-top:14px; border-top:1px solid var(--border);">
+        <h3 style="margin:0 0 6px; font-size:16px;">Politica de confidențialitate</h3>
+        <p style="margin:0; color:var(--muted); line-height:1.55;">
+          Aplicația folosește <code>localStorage</code> în browser pentru a salva monedele favorite, istoricul conversiilor și cache-ul cursurilor. După activarea eventualelor reclame (precum Google AdSense), partenerii terți pot utiliza cookie-uri sau identificatori conform setărilor de consimțământ aplicabile (GDPR).
+        </p>
+      </div>
+
+      <div id="contact" style="padding-top:14px; border-top:1px solid var(--border);">
+        <h3 style="margin:0 0 6px; font-size:16px;">Contact</h3>
+        <p style="margin:0; color:var(--muted); line-height:1.55;">
+          Pentru sugestii, sesizări sau solicitări legate de site, poți contacta administratorul proiectului prin intermediul repository-ului GitHub asociat (<strong>YourCurs</strong>) sau prin adresa de e-mail publicată pe domeniul tău.
+        </p>
+      </div>
+    </section>
+
     <footer>
+      <div style="margin-bottom:8px; display:flex; flex-wrap:wrap; justify-content:center; gap:14px;">
+        <a href="#ghiduri" style="color:var(--blue); text-decoration:none; font-weight:600;">Ghiduri</a>
+        <a href="#faq" style="color:var(--blue); text-decoration:none; font-weight:600;">FAQ</a>
+        <a href="#despre" style="color:var(--blue); text-decoration:none; font-weight:600;">Despre</a>
+        <a href="#confidentialitate" style="color:var(--blue); text-decoration:none; font-weight:600;">Confidențialitate</a>
+        <a href="#contact" style="color:var(--blue); text-decoration:none; font-weight:600;">Contact</a>
+      </div>
+      Cursurile live provin din API-uri publice cu CORS (sau XML BNR importat manual / cache) și au scop informativ; cursul oficial BNR se publică zilnic.
+    </footer>
       Cursurile live provin din API-uri publice cu CORS (sau XML BNR importat manual / cache) și au scop informativ; cursul oficial BNR se publică zilnic.
     </footer>
   </div>
