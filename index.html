@@ -877,47 +877,196 @@
 
     window.addEventListener('resize', renderChart);
 
-    async function fetchLiveBnr() {
-      // Fara BNR / fara /api/bnr: folosim direct API-uri publice (Frankfurter/ECB -> Cross EUR/RON -> open.er-api -> fawazahmed0)
+    function applyRatesAndHistory(source, dateStr, ratesObj, historyArr) {
+      if (!ratesObj || !Object.keys(ratesObj).length) return false;
+      rateState = {
+        date: dateStr || 'live',
+        source: source || 'live',
+        rates: ratesObj
+      };
       try {
-        const ok = await fetchFromFrankfurter();
-        if (ok) return;
+        localStorage.setItem(STORAGE_RATES_KEY, JSON.stringify(rateState));
       } catch (e) {}
 
-      try {
-        const ok = await fetchFromExchangeRateHost();
-        if (ok) return;
-      } catch (e) {}
-
-      try {
-        const ok = await fetchFromOpenErApi();
-        if (ok) return;
-      } catch (e) {}
-
-      try {
-        const res = await fetch('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/ron.json', { cache: 'no-store' });
-        if (res.ok) {
-          const json = await res.json();
-          const r = json.ron || {};
-          const codes = ['EUR','USD','GBP','CHF','CAD','AUD','JPY','SEK','NOK','HUF','PLN','CZK','BGN','TRY'];
-          const ratesObj = {};
-          codes.forEach(code => {
-            const k = code.toLowerCase();
-            if (r[k] && r[k] > 0) {
-              ratesObj[code] = { rate: Number((1 / r[k]).toFixed(4)), multiplier: 1 };
+      if (Array.isArray(historyArr) && historyArr.length >= 2) {
+        const histMap = {};
+        const labelsMap = {};
+        historyArr.forEach(entry => {
+          const dLabel = entry.date || '';
+          Object.entries(entry.rates || {}).forEach(([code, val]) => {
+            if (typeof val === 'number' && !Number.isNaN(val)) {
+              if (!histMap[code]) { histMap[code] = []; labelsMap[code] = []; }
+              histMap[code].push(Number(val.toFixed(4)));
+              labelsMap[code].push(dLabel);
             }
           });
-          if (Object.keys(ratesObj).length) {
-            applyRatesAndHistory('fawazahmed0', json.date || 'live', ratesObj, null);
+        });
+        if (Object.keys(histMap).length) {
+          customSeries = histMap;
+          window.__bnrHistoryLabels = labelsMap;
+          try {
+            localStorage.setItem(STORAGE_SERIES_KEY, JSON.stringify(customSeries));
+          } catch (e) {}
+        }
+      }
+
+      populateCurrencies();
+      calculate();
+      rateMetaEl.textContent = `Sursă ${rateState.source} • data: ${rateState.date} (actualizat automat)`;
+      return true;
+    }
+
+    function buildHistoryFromTimeseries(ratesByDate, baseIsRon, eurToRonMap) {
+      const dates = Object.keys(ratesByDate).sort().slice(-14);
+      const codes = ['EUR', 'USD', 'GBP', 'CHF', 'CAD', 'AUD', 'JPY', 'SEK', 'NOK', 'HUF', 'PLN', 'CZK', 'BGN', 'TRY'];
+      const history = [];
+      dates.forEach(d => {
+        const dayRates = ratesByDate[d] || {};
+        const mapped = {};
+        const eurRon = eurToRonMap ? eurToRonMap[d] : null;
+        codes.forEach(code => {
+          if (baseIsRon) {
+            const v = dayRates[code];
+            if (v && v > 0) mapped[code] = 1 / v;
+          } else if (eurRon && eurRon > 0) {
+            if (code === 'EUR') {
+              mapped[code] = eurRon;
+            } else {
+              const v = dayRates[code];
+              if (v && v > 0) mapped[code] = eurRon / v;
+            }
           }
+        });
+        if (Object.keys(mapped).length) {
+          history.push({ date: d, rates: mapped });
+        }
+      });
+      return history;
+    }
+
+    async function fetchFromFrankfurter() {
+      const symbols = 'EUR,USD,GBP,CHF,CAD,AUD,JPY,SEK,NOK,HUF,PLN,CZK,BGN,TRY';
+      const res = await fetch(`https://api.frankfurter.app/latest?from=RON&to=${symbols}`, { cache: 'no-store' });
+      if (!res.ok) return false;
+      const json = await res.json();
+      const r = json.rates || {};
+      const ratesObj = {};
+      Object.entries(r).forEach(([code, val]) => {
+        if (val && val > 0) {
+          ratesObj[code] = { rate: Number((1 / val).toFixed(4)), multiplier: 1 };
+        }
+      });
+      if (!Object.keys(ratesObj).length) return false;
+
+      let history = null;
+      try {
+        const end = new Date();
+        const start = new Date();
+        start.setDate(end.getDate() - 21);
+        const fmt = d => d.toISOString().slice(0, 10);
+        const hRes = await fetch(`https://api.frankfurter.app/${fmt(start)}..${fmt(end)}?from=RON&to=${symbols}`, { cache: 'no-store' });
+        if (hRes.ok) {
+          const hJson = await hRes.json();
+          history = buildHistoryFromTimeseries(hJson.rates || {}, true, null);
         }
       } catch (e) {}
+
+      return applyRatesAndHistory('Frankfurter/ECB', json.date || 'live', ratesObj, history);
     }
+
+    async function fetchFromExchangeRateHost() {
+      const symbols = 'USD,GBP,CHF,CAD,AUD,JPY,SEK,NOK,HUF,PLN,CZK,BGN,TRY,RON';
+      const res = await fetch(`https://api.frankfurter.app/latest?from=EUR&to=${symbols}`, { cache: 'no-store' });
+      if (!res.ok) return false;
+      const json = await res.json();
+      const r = json.rates || {};
+      const eurRon = r.RON;
+      if (!eurRon || eurRon <= 0) return false;
+
+      const ratesObj = { EUR: { rate: Number(eurRon.toFixed(4)), multiplier: 1 } };
+      Object.entries(r).forEach(([code, val]) => {
+        if (code !== 'RON' && val && val > 0) {
+          ratesObj[code] = { rate: Number((eurRon / val).toFixed(4)), multiplier: 1 };
+        }
+      });
+
+      let history = null;
+      try {
+        const end = new Date();
+        const start = new Date();
+        start.setDate(end.getDate() - 21);
+        const fmt = d => d.toISOString().slice(0, 10);
+        const hRes = await fetch(`https://api.frankfurter.app/${fmt(start)}..${fmt(end)}?from=EUR&to=${symbols}`, { cache: 'no-store' });
+        if (hRes.ok) {
+          const hJson = await hRes.json();
+          const eurRonMap = {};
+          Object.entries(hJson.rates || {}).forEach(([d, dayR]) => {
+            if (dayR && dayR.RON > 0) eurRonMap[d] = dayR.RON;
+          });
+          history = buildHistoryFromTimeseries(hJson.rates || {}, false, eurRonMap);
+        }
+      } catch (e) {}
+
+      return applyRatesAndHistory('ECB cross EUR/RON', json.date || 'live', ratesObj, history);
+    }
+
+    async function fetchFromOpenErApi() {
+      const res = await fetch('https://open.er-api.com/v6/latest/RON', { cache: 'no-store' });
+      if (!res.ok) return false;
+      const json = await res.json();
+      const r = json.rates || {};
+      const codes = ['EUR','USD','GBP','CHF','CAD','AUD','JPY','SEK','NOK','HUF','PLN','CZK','BGN','TRY'];
+      const ratesObj = {};
+      codes.forEach(code => {
+        const val = r[code];
+        if (val && val > 0) {
+          ratesObj[code] = { rate: Number((1 / val).toFixed(4)), multiplier: 1 };
+        }
+      });
+      if (!Object.keys(ratesObj).length) return false;
+      const dateStr = json.time_last_update_utc ? json.time_last_update_utc.slice(0, 16) : 'live';
+      return applyRatesAndHistory('open.er-api', dateStr, ratesObj, null);
+    }
+
+    async function fetchFromFawazahmed0() {
+      const res = await fetch('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/ron.json', { cache: 'no-store' });
+      if (!res.ok) return false;
+      const json = await res.json();
+      const r = json.ron || {};
+      const codes = ['EUR','USD','GBP','CHF','CAD','AUD','JPY','SEK','NOK','HUF','PLN','CZK','BGN','TRY'];
+      const ratesObj = {};
+      codes.forEach(code => {
+        const k = code.toLowerCase();
+        if (r[k] && r[k] > 0) {
+          ratesObj[code] = { rate: Number((1 / r[k]).toFixed(4)), multiplier: 1 };
+        }
+      });
+      if (!Object.keys(ratesObj).length) return false;
+      return applyRatesAndHistory('fawazahmed0', json.date || 'live', ratesObj, null);
+    }
+
+    async function fetchLiveRates() {
+      const providers = [
+        fetchFromFrankfurter,
+        fetchFromExchangeRateHost,
+        fetchFromOpenErApi,
+        fetchFromFawazahmed0
+      ];
+      for (const provider of providers) {
+        try {
+          const ok = await provider();
+          if (ok) return;
+        } catch (e) {}
+      }
+      rateMetaEl.textContent = 'API-urile live nu au răspuns; se afișează cursurile salvate/de referință. Poți importa și XML.';
+    }
+
+    const fetchLiveBnr = fetchLiveRates;
 
     populateCurrencies();
     calculate();
     renderHistory();
-    fetchLiveBnr();
+    fetchLiveRates();
   </script>
 </body>
 </html>
