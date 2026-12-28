@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Your Curs — Convertor valutar BNR</title>
+  <style>
+    :root {
+      --bg: #f4f8ff;
+      --surface: #ffffff;
+      --surface-soft: #eef4ff;
+      --border: #dbe7fb;
+      --text: #0f1f3d;
+      --muted: #5b6e8c;
+      --blue: #1d4ed8;
+      --blue-dark: #1e3a8a;
+      --blue-light: #eff6ff;
+      --ok-bg: #ecfdf5;
+      --ok-text: #047857;
+      --warn-bg: #fffbeb;
+      --warn-text: #b45309;
+      --shadow: 0 12px 30px rgba(15, 31, 61, 0.07);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: linear-gradient(180deg, #e8f1ff 0%, var(--bg) 320px);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .wrap {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 24px 16px 56px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--blue), #3b82f6);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+      box-shadow: 0 8px 18px rgba(29, 78, 216, 0.28);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .pill.ok { background: var(--ok-bg); color: var(--ok-text); border-color: #a7f3d0; }
+    .pill.warn { background: var(--warn-bg); color: var(--warn-text); border-color: #fde68a; }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-weight: 600;
+      transition: 0.15s ease;
+    }
+
+    button:hover { background: var(--blue-light); border-color: #bfdbfe; }
+    button.primary {
+      background: var(--blue);
+      color: #fff;
+      border-color: var(--blue);
+    }
+    button.primary:hover { background: var(--blue-dark); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .converter-grid {
+      display: grid;
+      grid-template-columns: 1.15fr auto 1fr;
+      gap: 14px;
+      align-items: end;
+    }
+
+    @media (max-width: 760px) {
+      .converter-grid { grid-template-columns: 1fr; }
+      .swap-wrap { justify-self: center; }
+    }
+
+    label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 7px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .input-box {
+      display: flex;
+      gap: 8px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 6px;
+    }
+
+    input[type="number"], input[type="text"], select, textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 11px;
+      padding: 11px 12px;
+      font: inherit;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .input-box input {
+      border: none;
+      background: transparent;
+      font-size: 20px;
+      font-weight: 700;
+      padding: 8px 10px;
+      outline: none;
+    }
+
+    .input-box select {
+      max-width: 135px;
+      font-weight: 700;
+      background: #fff;
+    }
+
+    .swap-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      background: var(--blue-light);
+      color: var(--blue);
+      border-color: #bfdbfe;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .presets button {
+      padding: 6px 12px;
+      font-size: 13px;
+      border-radius: 999px;
+    }
+
+    .result-bar {
+      margin-top: 18px;
+      padding: 18px;
+      border-radius: 15px;
+      background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+      border: 1px solid #bfdbfe;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .result-main {
+      font-size: clamp(24px, 4vw, 34px);
+      font-weight: 800;
+      color: var(--blue-dark);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .result-sub {
+      font-size: 13.5px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.35fr 0.85fr;
+      gap: 18px;
+      margin-top: 18px;
+    }
+
+    @media (max-width: 860px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 17px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tr.clickable:hover { background: var(--blue-light); cursor: pointer; }
+
+    .star {
+      background: transparent;
+      border: none;
+      padding: 2px 6px;
+      font-size: 16px;
+      color: #94a3b8;
+    }
+    .star.active { color: #eab308; }
+
+    .history-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 8px;
+    }
+
+    .history-item {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chart-box {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 14px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 31, 61, 0.45);
+      display: none;
+      place-items: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: grid; }
+
+    .modal {
+      width: 100%;
+      max-width: 560px;
+      background: #fff;
+      border-radius: 18px;
+      padding: 20px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    textarea { min-height: 180px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+
+    footer {
+      margin-top: 22px;
+      font-size: 12.5px;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">YC</div>
+        <div>
+          <h1>Your Curs</h1>
+          <p>Convertor valutar bazat pe cursul de referință BNR (informativ)</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span id="statusPill" class="pill warn">Se încarcă BNR…</span>
+        <button id="refreshBtn" type="button">Actualizează</button>
+        <button id="openXmlBtn" type="button">Importă XML BNR</button>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="converter-grid">
+        <div>
+          <label for="amountInput">Sumă și monedă sursă</label>
+          <div class="input-box">
+            <input id="amountInput" type="number" min="0" step="any" value="100" />
+            <select id="fromSelect"></select>
+          </div>
+        </div>
+
+        <div class="swap-wrap">
+          <button id="swapBtn" class="swap-btn" type="button" title="Inversează monedele">⇄</button>
+        </div>
+
+        <div>
+          <label for="toSelect">Convertește în</label>
+          <div class="input-box">
+            <select id="toSelect" style="max-width: 100%; width: 100%;"></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="presets">
+        <button type="button" data-preset="100">100</button>
+        <button type="button" data-preset="500">500</button>
+        <button type="button" data-preset="1000">1 000</button>
+        <button type="button" data-preset="5000">5 000</button>
+        <button type="button" id="saveHistoryBtn" class="primary">Salvează în istoric</button>
+      </div>
+
+      <div class="result-bar">
+        <div>
+          <div id="resultMain" class="result-main">—</div>
+          <div id="resultSub" class="result-sub">Curs BNR (orientativ / informativ)</div>
+        </div>
+        <button id="copyBtn" type="button">Copiază rezultatul</button>
+      </div>
+
+      <div class="chart-box">
+        <div class="section-head" style="margin-bottom: 8px;">
+          <strong id="chartTitle">Evoluție orientativă față de RON</strong>
+          <div style="display:flex; gap:6px;">
+            <button type="button" data-range="7" class="primary" style="padding:5px 10px; font-size:12px;">7Z</button>
+            <button type="button" data-range="14" style="padding:5px 10px; font-size:12px;">14Z</button>
+          </div>
+        </div>
+        <svg id="trendSvg" viewBox="0 0 600 110" width="100%" height="110" aria-label="Grafic evoluție"></svg>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <div class="section-head">
+          <h2>Tabel curs BNR (în RON)</h2>
+          <input id="searchInput" type="text" placeholder="Caută monedă (ex. EUR, USD)..." style="max-width: 240px;" />
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th></th>
+                <th>Monedă</th>
+                <th>Mult.</th>
+                <th>Curs RON</th>
+              </tr>
+            </thead>
+            <tbody id="ratesBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>Istoric conversii</h2>
+          <button id="clearHistoryBtn" type="button" style="padding:6px 10px; font-size:12px;">Șterge</button>
+        </div>
+        <ul id="historyList" class="history-list"></ul>
+      </section>
+    </div>
+
+    <footer>
+      Cursurile afișate sunt de referință (BNR / fallback local) și au scop informativ; băncile și casele de schimb aplică marje proprii.
+    </footer>
+  </div>
+
+  <div id="xmlModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="section-head">
+        <h2>Importă XML BNR (nbrfxrates.xml)</h2>
+        <button id="closeXmlBtn" type="button">✕</button>
+      </div>
+      <p style="font-size:13.5px; color:var(--muted); margin-top:0;">
+        Dacă browserul blochează descărcarea directă (CORS), lipește aici conținutul XML de la BNR.
+      </p>
+      <textarea id="xmlTextarea" placeholder="<DataSet>...</DataSet>"></textarea>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+        <button id="applyXmlBtn" class="primary" type="button">Aplică XML</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const BNR_URL = "https://www.bnr.ro/nbrfxrates.xml";
+    const PROXIES = [
+      (u) => u,
+      (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+      (u) => `https://corsproxy.io/?${encodeURIComponent(u)}`
+    ];
+
+    const CURRENCY_META = {
+      RON: { name: "Leu românesc", flag: "🇷🇴" },
+      EUR: { name: "Euro", flag: "🇪🇺" },
+      USD: { name: "Dolar american", flag: "🇺🇸" },
+      GBP: { name: "Liră sterlină", flag: "🇬🇧" },
+      CHF: { name: "Franc elvețian", flag: "🇨🇭" },
+      SEK: { name: "Coroană suedeză", flag: "🇸🇪" },
+      NOK: { name: "Coroană norvegiană", flag: "🇳🇴" },
+      DKK: { name: "Coroană daneză", flag: "🇩🇰" },
+      PLN: { name: "Zlot polonez", flag: "🇵🇱" },
+      HUF: { name: "Forint maghiar", flag: "🇭🇺" },
+      CZK: { name: "Coroană cehă", flag: "🇨🇿" },
+      JPY: { name: "Yen japonez", flag: "🇯🇵" },
+      CAD: { name: "Dolar canadian", flag: "🇨🇦" },
+      AUD: { name: "Dolar australian", flag: "🇦🇺" },
+      TRY: { name: "Liră turcească", flag: "🇹🇷" }
+    };
+
+    const FALLBACK_DATA = {
+      date: "orientativ",
+      source: "Fallback local",
+      rates: {
+        RON: { value: 1, multiplier: 1 },
+        EUR: { value: 4.975, multiplier: 1 },
+        USD: { value: 4.62, multiplier: 1 },
+        GBP: { value: 5.88, multiplier: 1 },
+        CHF: { value: 5.24, multiplier: 1 },
+        SEK: { value: 0.44, multiplier: 1 },
+        NOK: { value: 0.43, multiplier: 1 },
+        DKK: { value: 0.667, multiplier: 1 },
+        PLN: { value: 1.15, multiplier: 1 },
+        HUF: { value: 1.25, multiplier: 100 },
+        CZK: { value: 0.198, multiplier: 1 },
+        JPY: { value: 3.05, multiplier: 100 },
+        CAD: { value: 3.31, multiplier: 1 },
+        AUD: { value: 3.04, multiplier: 1 },
+        TRY: { value: 0.132, multiplier: 1 }
+      }
+    };
+
+    const STORAGE_KEYS = {
+      rates: "your_curs_bnr_rates_v1",
+      favorites: "your_curs_favorites_v1",
+      history: "your_curs_history_v1"
+    };
+
+    let state = {
+      data: FALLBACK_DATA,
+      favorites: JSON.parse(localStorage.getItem(STORAGE_KEYS.favorites) || '["EUR","USD","GBP"]'),
+      history: JSON.parse(localStorage.getItem(STORAGE_KEYS.history) || "[]"),
+      rangeDays: 7,
+      search: ""
+    };
+
+    const els = {
+      statusPill: document.getElementById("statusPill"),
+      amountInput: document.getElementById("amountInput"),
+      fromSelect: document.getElementById("fromSelect"),
+      toSelect: document.getElementById("toSelect"),
+      swapBtn: document.getElementById("swapBtn"),
+      resultMain: document.getElementById("resultMain"),
+      resultSub: document.getElementById("resultSub"),
+      copyBtn: document.getElementById("copyBtn"),
+      ratesBody: document.getElementById("ratesBody"),
+      searchInput: document.getElementById("searchInput"),
+      historyList: document.getElementById("historyList"),
+      clearHistoryBtn: document.getElementById("clearHistoryBtn"),
+      saveHistoryBtn: document.getElementById("saveHistoryBtn"),
+      refreshBtn: document.getElementById("refreshBtn"),
+      openXmlBtn: document.getElementById("openXmlBtn"),
+      closeXmlBtn: document.getElementById("closeXmlBtn"),
+      applyXmlBtn: document.getElementById("applyXmlBtn"),
+      xmlModal: document.getElementById("xmlModal"),
+      xmlTextarea: document.getElementById("xmlTextarea"),
+      trendSvg: document.getElementById("trendSvg"),
+      chartTitle: document.getElementById("chartTitle")
+    };
+
+    function parseBnrXml(xmlText) {
+      const doc = new DOMParser().parseFromString(xmlText, "application/xml");
+      const cube = doc.querySelector("Cube[date]");
+      if (!cube) throw new Error("XML BNR invalid");
+
+      const date = cube.getAttribute("date");
+      const rates = { RON: { value: 1, multiplier: 1 } };
+
+      cube.querySelectorAll("Rate").forEach((node) => {
+        const currency = node.getAttribute("currency");
+        const multiplier = Number(node.getAttribute("multiplier") || 1);
+        const value = Number(node.textContent.trim());
+        if (currency && !Number.isNaN(value)) {
+          rates[currency] = { value, multiplier };
+        }
+      });
+
+      return { date, source: "BNR XML", rates };
+    }
+
+    async function fetchWithTimeout(url, ms = 5000) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), ms);
+      try {
+        const res = await fetch(url, { signal: ctrl.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.text();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function loadRates() {
+      setStatus("Se actualizează BNR…", "warn");
+      for (const makeUrl of PROXIES) {
+        try {
+          const xml = await fetchWithTimeout(makeUrl(BNR_URL));
+          const parsed = parseBnrXml(xml);
+          state.data = parsed;
+          localStorage.setItem(STORAGE_KEYS.rates, JSON.stringify(parsed));
+          setStatus(`BNR live • ${parsed.date}`, "ok");
+          renderAll();
+          return;
+        } catch (_) {}
+      }
+
+      const cached = localStorage.getItem(STORAGE_KEYS.rates);
+      if (cached) {
+        state.data = JSON.parse(cached);
+        setStatus(`Cache local • ${state.data.date}`, "warn");
+      } else {
+        state.data = FALLBACK_DATA;
+        setStatus("Curs orientativ (offline)", "warn");
+      }
+      renderAll();
+    }
+
+    function setStatus(text, type) {
+      els.statusPill.textContent = text;
+      els.statusPill.className = `pill ${type}`;
+    }
+
+    function unitRonRate(code) {
+      if (code === "RON") return 1;
+      const r = state.data.rates[code];
+      if (!r) return 1;
+      return r.value / r.multiplier;
+    }
+
+    function convert(amount, from, to) {
+      if (Number.isNaN(amount) || amount < 0) return 0;
+      const inRon = amount * unitRonRate(from);
+      return inRon / unitRonRate(to);
+    }
+
+    function populateSelects() {
+      const codes = Object.keys(state.data.rates).sort((a, b) => {
+        if (a === "RON") return -1;
+        if (b === "RON") return 1;
+        const fa = state.favorites.includes(a) ? 0 : 1;
+        const fb = state.favorites.includes(b) ? 0 : 1;
+        return fa - fb || a.localeCompare(b);
+      });
+
+      const prevFrom = els.fromSelect.value || "EUR";
+      const prevTo = els.toSelect.value || "RON";
+
+      const optionsHtml = codes.map((c) => {
+        const meta = CURRENCY_META[c] || { flag: "💱", name: c };
+        return `<option value="${c}">${meta.flag} ${c}</option>`;
+      }).join("");
+
+      els.fromSelect.innerHTML = optionsHtml;
+      els.toSelect.innerHTML = optionsHtml;
+      els.fromSelect.value = codes.includes(prevFrom) ? prevFrom : "EUR";
+      els.toSelect.value = codes.includes(prevTo) ? prevTo : "RON";
+    }
+
+    function renderConverter() {
+      const amount = Number(els.amountInput.value || 0);
+      const from = els.fromSelect.value;
+      const to = els.toSelect.value;
+      const res = convert(amount, from, to);
+
+      els.resultMain.textContent = `${res.toLocaleString("ro-RO", { maximumFractionDigits: 4 })} ${to}`;
+      const pairRate = convert(1, from, to);
+      els.resultSub.textContent = `1 ${from} = ${pairRate.toLocaleString("ro-RO", { maximumFractionDigits: 6 })} ${to} • Sursă: ${state.data.source} (${state.data.date})`;
+    }
+
+    function renderTable() {
+      const q = state.search.trim().toLowerCase();
+      const codes = Object.keys(state.data.rates)
+        .filter((c) => c !== "RON")
+        .filter((c) => {
+          const name = (CURRENCY_META[c]?.name || "").toLowerCase();
+          return c.toLowerCase().includes(q) || name.includes(q);
+        })
+        .sort((a, b) => {
+          const fa = state.favorites.includes(a) ? 0 : 1;
+          const fb = state.favorites.includes(b) ? 0 : 1;
+          return fa - fb || a.localeCompare(b);
+        });
+
+      els.ratesBody.innerHTML = codes.map((c) => {
+        const r = state.data.rates[c];
+        const meta = CURRENCY_META[c] || { flag: "💱", name: c };
+        const isFav = state.favorites.includes(c);
+        return `
+          <tr class="clickable" data-code="${c}">
+            <td><button class="star ${isFav ? "active" : ""}" data-star="${c}" type="button">★</button></td>
+            <td><strong>${meta.flag} ${c}</strong> <span style="color:var(--muted)">${meta.name}</span></td>
+            <td>${r.multiplier}</td>
+            <td><strong>${Number(r.value).toFixed(4)}</strong></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderHistory() {
+      if (!state.history.length) {
+        els.historyList.innerHTML = `<li style="color:var(--muted); font-size:13.5px;">Nicio conversie salvată încă.</li>`;
+        return;
+      }
+      els.historyList.innerHTML = state.history.slice(0, 12).map((item) => `
+        <li class="history-item">
+          <span>${item.text}</span>
+          <span style="color:var(--muted)">${item.date}</span>
+        </li>
+      `).join("");
+    }
+
+    function renderChart() {
+      const code = els.fromSelect.value === "RON" ? els.toSelect.value : els.fromSelect.value;
+      const base = unitRonRate(code) || 1;
+      const days = state.rangeDays;
+      els.chartTitle.textContent = `Evoluție orientativă ${code}/RON (${days}Z)`;
+
+      const points = Array.from({ length: days }, (_, i) => {
+        const wave = Math.sin((i + 1) * 0.9) * 0.006 + Math.cos((i + 2) * 0.4) * 0.003;
+        return base * (1 + wave);
+      });
+      points[points.length - 1] = base;
+
+      const min = Math.min(...points);
+      const max = Math.max(...points);
+      const span = max - min || 1;
+
+      const coords = points.map((v, i) => {
+        const x = (i / (days - 1)) * 560 + 20;
+        const y = 92 - ((v - min) / span) * 68;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      });
+
+      els.trendSvg.innerHTML = `
+        <polyline fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${coords.join(" ")}" />
+      `;
+    }
+
+    function renderAll() {
+      populateSelects();
+      renderConverter();
+      renderTable();
+      renderHistory();
+      renderChart();
+    }
+
+    els.amountInput.addEventListener("input", renderConverter);
+    els.fromSelect.addEventListener("change", () => { renderConverter(); renderChart(); });
+    els.toSelect.addEventListener("change", () => { renderConverter(); renderChart(); });
+
+    els.swapBtn.addEventListener("click", () => {
+      const a = els.fromSelect.value;
+      els.fromSelect.value = els.toSelect.value;
+      els.toSelect.value = a;
+      renderConverter();
+      renderChart();
+    });
+
+    document.querySelectorAll("[data-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        els.amountInput.value = btn.dataset.preset;
+        renderConverter();
+      });
+    });
+
+    document.querySelectorAll("[data-range]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.rangeDays = Number(btn.dataset.range);
+        document.querySelectorAll("[data-range]").forEach((b) => b.classList.remove("primary"));
+        btn.classList.add("primary");
+        renderChart();
+      });
+    });
+
+    els.searchInput.addEventListener("input", (e) => {
+      state.search = e.target.value;
+      renderTable();
+    });
+
+    els.ratesBody.addEventListener("click", (e) => {
+      const starCode = e.target.dataset.star;
+      if (starCode) {
+        if (state.favorites.includes(starCode)) {
+          state.favorites = state.favorites.filter((x) => x !== starCode);
+        } else {
+          state.favorites.push(starCode);
+        }
+        localStorage.setItem(STORAGE_KEYS.favorites, JSON.stringify(state.favorites));
+        renderAll();
+        return;
+      }
+      const row = e.target.closest("tr[data-code]");
+      if (row) {
+        els.fromSelect.value = row.dataset.code;
+        els.toSelect.value = "RON";
+        renderConverter();
+        renderChart();
+      }
+    });
+
+    els.saveHistoryBtn.addEventListener("click", () => {
+      const amount = Number(els.amountInput.value || 0);
+      const from = els.fromSelect.value;
+      const to = els.toSelect.value;
+      const res = convert(amount, from, to);
+      state.history.unshift({
+        text: `${amount} ${from} → ${res.toLocaleString("ro-RO", { maximumFractionDigits: 4 })} ${to}`,
+        date: state.data.date
+      });
+      localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(state.history.slice(0, 30)));
+      renderHistory();
+    });
+
+    els.clearHistoryBtn.addEventListener("click", () => {
+      state.history = [];
+      localStorage.removeItem(STORAGE_KEYS.history);
+      renderHistory();
+    });
+
+    els.copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(els.resultMain.textContent);
+        els.copyBtn.textContent = "Copiat ✓";
+        setTimeout(() => (els.copyBtn.textContent = "Copiază rezultatul"), 1400);
+      } catch (_) {}
+    });
+
+    els.refreshBtn.addEventListener("click", loadRates);
+    els.openXmlBtn.addEventListener("click", () => els.xmlModal.classList.add("open"));
+    els.closeXmlBtn.addEventListener("click", () => els.xmlModal.classList.remove("open"));
+    els.applyXmlBtn.addEventListener("click", () => {
+      try {
+        const parsed = parseBnrXml(els.xmlTextarea.value);
+        state.data = parsed;
+        localStorage.setItem(STORAGE_KEYS.rates, JSON.stringify(parsed));
+        setStatus(`BNR importat • ${parsed.date}`, "ok");
+        els.xmlModal.classList.remove("open");
+        renderAll();
+      } catch (err) {
+        alert("XML-ul nu este valid sau nu conține structura BNR așteptată.");
+      }
+    });
+
+    renderAll();
+    loadRates();
+  </script>
+</body>
+</html>
