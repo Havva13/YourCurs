@@ -392,7 +392,7 @@
       </div>
       <div class="pill-row">
         <span class="pill">Domeniu: <strong>cursvalutarazi.com</strong></span>
-        <span class="pill">Sursă: <strong>BNR XML</strong></span>
+        <span class="pill">Sursă: <strong>API Live</strong></span>
         <span class="pill">Istoric: <strong>14 zile</strong></span>
       </div>
     </section>
@@ -401,7 +401,7 @@
       <div class="card">
         <div class="card-head">
           <h2>Convertor valutar</h2>
-          <span class="pill" id="rateBadge">BNR referință</span>
+          <span class="pill" id="rateBadge">Curs live</span>
         </div>
         <div class="row">
           <div>
@@ -773,7 +773,7 @@
         : `${amount.toFixed(2)} RON = ${output.toFixed(2)} ${code}`;
 
       rateMetaEl.textContent = `Curs ${code}: ${info.rate} RON${info.multiplier > 1 ? ` / ${info.multiplier}` : ''} (data: ${rateState.date})`;
-      rateBadgeEl.textContent = `BNR • ${rateState.date}`;
+      rateBadgeEl.textContent = `Live • ${rateState.date}`;
 
       if (['EUR', 'USD', 'GBP', 'CHF'].includes(code)) {
         activeSeries = code;
@@ -878,35 +878,40 @@
     window.addEventListener('resize', renderChart);
 
     async function fetchLiveBnr() {
+      // Fara BNR / fara /api/bnr: folosim direct API-uri publice (Frankfurter/ECB -> Cross EUR/RON -> open.er-api -> fawazahmed0)
       try {
-        const res = await fetch('/api/bnr', { cache: 'no-store' });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data && data.rates && Object.keys(data.rates).length) {
-          rateState = { date: data.date || 'BNR live', rates: data.rates };
-          localStorage.setItem(STORAGE_RATES_KEY, JSON.stringify(rateState));
+        const ok = await fetchFromFrankfurter();
+        if (ok) return;
+      } catch (e) {}
 
-          if (Array.isArray(data.history) && data.history.length) {
-            const histMap = {};
-            const labelsMap = {};
-            data.history.forEach(entry => {
-              Object.entries(entry.rates || {}).forEach(([code, val]) => {
-                if (!histMap[code]) { histMap[code] = []; labelsMap[code] = []; }
-                histMap[code].push(Number(val.toFixed(4)));
-                labelsMap[code].push(entry.date);
-              });
-            });
-            customSeries = histMap;
-            window.__bnrHistoryLabels = labelsMap;
-            localStorage.setItem(STORAGE_SERIES_KEY, JSON.stringify(customSeries));
+      try {
+        const ok = await fetchFromExchangeRateHost();
+        if (ok) return;
+      } catch (e) {}
+
+      try {
+        const ok = await fetchFromOpenErApi();
+        if (ok) return;
+      } catch (e) {}
+
+      try {
+        const res = await fetch('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/ron.json', { cache: 'no-store' });
+        if (res.ok) {
+          const json = await res.json();
+          const r = json.ron || {};
+          const codes = ['EUR','USD','GBP','CHF','CAD','AUD','JPY','SEK','NOK','HUF','PLN','CZK','BGN','TRY'];
+          const ratesObj = {};
+          codes.forEach(code => {
+            const k = code.toLowerCase();
+            if (r[k] && r[k] > 0) {
+              ratesObj[code] = { rate: Number((1 / r[k]).toFixed(4)), multiplier: 1 };
+            }
+          });
+          if (Object.keys(ratesObj).length) {
+            applyRatesAndHistory('fawazahmed0', json.date || 'live', ratesObj, null);
           }
-
-          populateCurrencies();
-          calculate();
         }
-      } catch (e) {
-        // Păstrează valorile din localStorage / fallback dacă API-ul nu răspunde
-      }
+      } catch (e) {}
     }
 
     populateCurrencies();
